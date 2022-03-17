@@ -1,0 +1,46 @@
+:source-highlighter: highlight.js
+
+This plugin keeps node ports linked to each other according to configured rules, and can also keep their channel volumes synchronized.
+
+== Motivation
+
+This exists to support scenarios where you want a many-to-one relationship between PipeWire nodes, for example by splitting up multiple output jacks of a sound card.
+For example, you want a device exposed by ALSA and PipeWire as a 5.1/4.0/etc audio output to be treated as multiple stereo outputs instead.
+You may also want to be able to manipulate the volume of the stereo output and have that change propagate down to the underlying hardware (rather than the simpler alternative using soft volume).
+This plugin facilitates that by allowing you to specify ports to link together across multiple nodes.
+
+== Example
+
+The following automatically links the front-left port of a sink named `a` to the front-left port of a source named `b`.
+Whenever the volume on the front-left port of `b` changes, that change is propagated to the linked channel of `a`.
+
+[source,lua]
+----
+components["static-link"] = {
+	"libwpscripts_static_link",
+	type = "module",
+	args = {
+		{
+			input = {
+				{ "node.name", "=", "a" },
+			},
+			output = {
+				{ "node.name", "=", "b" },
+			},
+			mappings = {
+				{
+					input = {
+						{ "audio.channel", "=", "FL" }
+					},
+					output = {
+						{ "audio.channel", "=", "FL" }
+					},
+				},
+			},
+			link_volume = "output",
+			-- passive = false, -- defaults to true
+			-- linger = false, -- defaults to true
+		},
+	},
+}
+----
